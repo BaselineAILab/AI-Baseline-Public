@@ -83,4 +83,4 @@ For AI Baseline documentation and support resources, visit:
 
 ## License
 
-No license file is currently included in this repository. Unless a license is added, all rights are reserved by AI Baseline.
+See [LICENSE](LICENSE) for the terms that apply to company-owned material.
