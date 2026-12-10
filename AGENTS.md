@@ -25,6 +25,31 @@ Packaged Claude assets are built from source owned by `../InfoWeaver`. Do not
 hand-edit or rebuild them unless the task explicitly includes that artifact
 update and its source change.
 
+## Resilient contracts and operational decoupling
+
+Verify semantic invariants rather than incidental representations. Protect security boundaries,
+routing, schema semantics, and runtime contracts directly instead of hashing full manifests,
+pod specs, engine-rendered DDL/schema text, or raw source strings. Routine operational changes
+(resource tuning, benign sidecars, whitespace, comments, or declaration ordering) must not
+invalidate verification, while real semantic or security drift must still fail closed.
+
+- Separate target identity from credentials and ephemeral state: normalize endpoint/database
+  identity without embedding secrets or unrelated query parameters so credential rotation does
+  not break identity checks.
+- Design internal credentials and tokens for zero-downtime rotation and node clock skew:
+  support bounded overlap (`active` + optional `previous`) with atomic file reload rather than
+  startup-only single-key locks, and allow bounded clock-skew leeway on short-lived internal
+  tokens without extending token lifetimes.
+- Avoid brittle format, provider, and patch pins: validate secrets and external configs with
+  explicit allowlists and structural checks instead of vendor prefixes or single-provider
+  assumptions; pin immutable digests for deployed workloads, but use compatible semver ranges
+  for CLI/packaging tools rather than exact patch equality.
+- Keep shared configuration objects bounded: do not store unbounded per-tenant state in
+  fixed-size cluster config objects when an authoritative store exists, and avoid conditional
+  legacy mounts that shadow rotated split secrets.
+- Keep cloud-specific IAM, secret-store, and networking wiring behind explicit adapters so
+  application and orchestration contracts work identically across deployment environments.
+
 ## Temporary implementation plans
 
 Implementation plans are temporary working documents for unfinished changes, not permanent
