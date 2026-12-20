@@ -87,3 +87,11 @@ resolve every review conversation, and record
 or previously working behavior. LLM agents must leave new features, behavior
 expansions, mixed changes, and unclear classifications open for a human to merge.
 The exception never permits a direct `main` push or bypassing failed validation.
+
+## Pragmatic review triage
+
+Independent code reviews (such as Codex passes) are valuable for catching genuine bugs,
+security gaps, race conditions, and broken contracts—fix clear high-value bugs directly.
+However, do not blindly implement every suggestion: before introducing extra state, tight
+couplings, new abstractions, or complex defenses for rare or theoretical edge cases,
+surface the finding and its trade-offs to the user and get confirmation first.
