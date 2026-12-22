@@ -21,8 +21,8 @@ artifacts. Keep changes inside this repository unless the user explicitly
 authorizes another repository. Preserve unrelated work and never read or commit
 credentials, local environment files, private data, or generated notebook output.
 
-Packaged Claude assets are built from source owned by `../InfoWeaver`. Do not
-hand-edit or rebuild them unless the task explicitly includes that artifact
+Packaged Claude assets are archived artifacts built from upstream product sources.
+Do not hand-edit or rebuild them unless the task explicitly includes that artifact
 update and its source change.
 
 ## Resilient contracts and operational decoupling
