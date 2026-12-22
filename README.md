@@ -20,11 +20,13 @@ flowchart TD
 
     subgraph NotebookFlow["REST v2 Example Workflow"]
         direction LR
-        notebook["Research Notebook (X-API-Key)"]:::trigger
         restApi["REST v2 (api.ai-baseline.dev/baseline/sandp500/v2)"]:::ai
-        openRouter["OpenRouter LLM (Grounded Note)"]:::success
-        notebook -->|"POST /query"| restApi
-        restApi -->|"Compacted evidence and citations"| openRouter
+        notebook["Research Notebook (Local Compaction & Credentials)"]:::trigger
+        openRouter["OpenRouter LLM (Themes, Audit & Grounded Note)"]:::success
+        notebook -->|"POST /query (X-API-Key)"| restApi
+        restApi -->|"Evidence, source_registry & notices"| notebook
+        notebook -->|"OpenRouter API key: audit & compacted context"| openRouter
+        openRouter -->|"Themes, follow-up queries & note"| notebook
     end
 
     RemoteMCP ~~~ NotebookFlow
@@ -66,25 +68,32 @@ existing AI Baseline API key.
 The `Notebooks` directory contains a self-contained research workflow that:
 
 1. Loads a text or Markdown source file.
-2. Extracts investment-relevant themes.
-3. Retrieves supporting evidence from AI Baseline.
-4. Generates a grounded research note using an OpenRouter-hosted model.
-5. Exports the result as Markdown and, when PDF dependencies are available, PDF.
+2. Extracts investment-relevant themes using OpenRouter.
+3. Retrieves initial supporting evidence from AI Baseline (`POST /query`).
+4. When `ENABLE_AI_BASELINE_FOLLOWUPS = True` (the default), runs a notebook-side coverage audit (`plan_ai_baseline_followups()`) that sends up to 30,000 characters of uncompacted initial retrieval context to OpenRouter and optionally issues up to two follow-up AI Baseline queries.
+5. Compacts the combined evidence locally (`compact_ai_baseline_context()`), preserving attribution units and verbatim citation links, then sends the compacted context to OpenRouter (`openrouter_text()`) to generate a grounded research note.
+6. Exports the result as Markdown and, when PDF dependencies are available, PDF.
 
 ```mermaid
-%% Flowchart: Financial research notebook pipeline and citation-preserving compaction
+%% Flowchart: Financial research notebook pipeline with pre-compaction follow-up audit and local compaction
 flowchart TD
     sourceDoc["Source Text or Markdown"]:::trigger
     themeExtract["Theme Extraction (OpenRouter LLM)"]:::ai
-    baselineQuery["AI Baseline POST /query (agentic_research, high)"]:::primary
-    compaction["Citation-Preserving Compaction"]:::decision
+    baselineQuery["Initial AI Baseline POST /query (agentic_research, high)"]:::primary
+    followupAudit["Pre-Compaction Follow-Up Audit (OpenRouter LLM, default on, up to 30,000 uncompacted chars)"]:::ai
+    followupQuery["Optional Follow-Up POST /query (up to 2 queries)"]:::primary
+    compaction["Notebook-Side Citation-Preserving Compaction"]:::decision
     noteGen["Grounded Note Synthesis (OpenRouter LLM)"]:::ai
     exports["Markdown and Optional PDF Output"]:::success
 
     sourceDoc --> themeExtract
-    themeExtract -->|"Topic and follow-up queries"| baselineQuery
-    baselineQuery -->|"agent_context, source_registry, notices"| compaction
-    compaction -->|"Whole entries and verbatim links"| noteGen
+    themeExtract -->|"Initial topic queries"| baselineQuery
+    baselineQuery -->|"ENABLE_AI_BASELINE_FOLLOWUPS = True (default)"| followupAudit
+    baselineQuery -->|"Follow-ups disabled"| compaction
+    followupAudit -->|"Planned gap queries"| followupQuery
+    followupAudit -->|"No follow-ups needed"| compaction
+    followupQuery -->|"Combined initial & follow-up context"| compaction
+    compaction -->|"Whole entries, source_registry & verbatim links"| noteGen
     noteGen --> exports
 
     classDef trigger fill:#fed7aa,stroke:#c2410c,color:#374151
